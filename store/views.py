@@ -1,4 +1,4 @@
-
+﻿
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -51,7 +51,7 @@ def register(request):
 
 
 # =====================================
-# INICIAR SESIÓN
+# INICIAR SESIÃ“N
 # =====================================
 
 class CustomLoginView(LoginView):
@@ -70,7 +70,7 @@ class CustomLoginView(LoginView):
 
 
 # =====================================
-# CERRAR SESIÓN
+# CERRAR SESIÃ“N
 # =====================================
 
 class CustomLogoutView(LogoutView):
@@ -170,7 +170,7 @@ def product_create(request):
 
             messages.success(
                 request,
-                "¡Tu producto fue publicado correctamente!"
+                "Â¡Tu producto fue publicado correctamente!"
             )
 
             return redirect("dashboard")
@@ -251,7 +251,7 @@ def product_delete(request, pk):
 
         return redirect("dashboard")
 
-    # Muestra la página de confirmación
+    # Muestra la pÃ¡gina de confirmaciÃ³n
     return render(
         request,
         "store/product_confirm_delete.html",
@@ -259,3 +259,150 @@ def product_delete(request, pk):
             "product": product
         }
     )
+
+
+def get_user_cart(user):
+    cart, created = Cart.objects.get_or_create(
+        user=user
+    )
+    return cart
+
+
+# =====================================
+# VER CARRITO
+# =====================================
+
+@login_required
+def cart_detail(request):
+
+    cart = get_user_cart(request.user)
+
+    items = CartItem.objects.filter(
+        cart=cart
+    ).select_related("product")
+
+    return render(request, "store/cart_detail.html", {
+        "cart": cart,
+        "items": items
+    })
+
+
+# =====================================
+# AGREGAR PRODUCTO AL CARRITO
+# =====================================
+
+@login_required
+@require_POST
+def add_to_cart(request, product_id):
+
+    product = get_object_or_404(
+        Product,
+        id=product_id
+    )
+
+    cart = get_user_cart(request.user)
+
+    if product.stock <= 0:
+        messages.error(
+            request,
+            "Este producto no tiene existencias disponibles."
+        )
+        return redirect("home")
+
+    cart_item, created = CartItem.objects.get_or_create(
+        cart=cart,
+        product=product,
+        defaults={"quantity": 1}
+    )
+
+    if not created:
+        if cart_item.quantity >= product.stock:
+            messages.warning(
+                request,
+                "No hay mÃ¡s existencias disponibles."
+            )
+            return redirect("cart_detail")
+
+        cart_item.quantity += 1
+        cart_item.save()
+
+    messages.success(
+        request,
+        f"{product.name} se agregÃ³ a tu carrito."
+    )
+
+    return redirect("cart_detail")
+
+
+# =====================================
+# ACTUALIZAR CANTIDAD
+# =====================================
+
+@login_required
+@require_POST
+def update_cart_item(request, item_id):
+
+    item = get_object_or_404(
+        CartItem,
+        id=item_id,
+        cart__user=request.user
+    )
+
+    try:
+        quantity = int(request.POST.get("quantity", 1))
+    except (TypeError, ValueError):
+        messages.error(
+            request,
+            "Ingresa una cantidad vÃ¡lida."
+        )
+        return redirect("cart_detail")
+
+    if quantity <= 0:
+        item.delete()
+
+        messages.success(
+            request,
+            "Producto eliminado del carrito."
+        )
+
+    elif quantity > item.product.stock:
+        messages.error(
+            request,
+            f"Solo hay {item.product.stock} unidades disponibles."
+        )
+
+    else:
+        item.quantity = quantity
+        item.save()
+
+        messages.success(
+            request,
+            "Cantidad actualizada correctamente."
+        )
+
+    return redirect("cart_detail")
+
+
+# =====================================
+# ELIMINAR PRODUCTO DEL CARRITO
+# =====================================
+
+@login_required
+@require_POST
+def remove_from_cart(request, item_id):
+
+    item = get_object_or_404(
+        CartItem,
+        id=item_id,
+        cart__user=request.user
+    )
+
+    item.delete()
+
+    messages.success(
+        request,
+        "Producto eliminado del carrito."
+    )
+
+    return redirect("cart_detail")
+
