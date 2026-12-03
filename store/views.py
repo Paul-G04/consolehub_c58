@@ -1,26 +1,66 @@
-﻿
+
+from uuid import UUID
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib import messages
-from django.db.models import Sum
+from django.db.models import Sum, Q
 from django.http import HttpResponseForbidden
+from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
 
-from .models import User, Product, Category, Cart
+from .models import User, Product, Category, Cart, CartItem
 from .forms import RegisterForm, LoginForm, ProductForm
 
 
 # =====================================
-# INICIO
+# INICIO: BÚSQUEDA, FILTROS Y PAGINACIÓN
 # =====================================
 
 def home(request):
-    products = Product.objects.all().order_by("-created_at")
+    search_query = request.GET.get("q", "").strip()
+    category_id = request.GET.get("category", "").strip()
 
-    return render(request, "store/home.html", {
-        "products": products
-    })
+    products = Product.objects.select_related(
+        "owner"
+    ).prefetch_related(
+        "categories"
+    ).order_by("-created_at")
+
+    # Búsqueda por nombre o descripción
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query) |
+            Q(description__icontains=search_query)
+        )
+
+    # Filtro por categoría
+    if category_id:
+        try:
+            category_uuid = UUID(category_id)
+            products = products.filter(
+                categories__id=category_uuid
+            ).distinct()
+        except (ValueError, TypeError, AttributeError):
+            category_id = ""
+
+    categories = Category.objects.order_by("name")
+
+    # Mostrar 6 productos por página
+    paginator = Paginator(products, 6)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    context = {
+        "products": page_obj,
+        "page_obj": page_obj,
+        "categories": categories,
+        "search_query": search_query,
+        "selected_category": category_id,
+    }
+
+    return render(request, "store/home.html", context)
 
 
 # =====================================
@@ -37,10 +77,12 @@ def register(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
+
             messages.success(
                 request,
                 "Tu cuenta fue creada correctamente."
             )
+
             return redirect("dashboard" if user.is_seller else "home")
     else:
         form = RegisterForm()
@@ -51,7 +93,7 @@ def register(request):
 
 
 # =====================================
-# INICIAR SESIÃ“N
+# INICIAR SESIÓN
 # =====================================
 
 class CustomLoginView(LoginView):
@@ -70,7 +112,7 @@ class CustomLoginView(LoginView):
 
 
 # =====================================
-# CERRAR SESIÃ“N
+# CERRAR SESIÓN
 # =====================================
 
 class CustomLogoutView(LogoutView):
@@ -90,17 +132,17 @@ def admin_dashboard(request):
         )
 
     context = {
-        # Totales generales
         "total_users": User.objects.count(),
         "total_products": Product.objects.count(),
         "total_categories": Category.objects.count(),
         "total_carts": Cart.objects.count(),
 
-        # Listados recientes
         "recent_users": User.objects.order_by("-date_joined")[:5],
 
         "recent_products": Product.objects.select_related(
             "owner"
+        ).prefetch_related(
+            "categories"
         ).order_by("-created_at")[:5],
 
         "categories": Category.objects.order_by("name"),
@@ -125,9 +167,10 @@ def dashboard(request):
             "No tienes permisos para acceder al panel de vendedor."
         )
 
-    # Solamente muestra los productos del vendedor conectado
     products = Product.objects.filter(
         owner=request.user
+    ).prefetch_related(
+        "categories"
     ).order_by("-created_at")
 
     total_stock = products.aggregate(
@@ -170,11 +213,10 @@ def product_create(request):
 
             messages.success(
                 request,
-                "Â¡Tu producto fue publicado correctamente!"
+                "¡Tu producto fue publicado correctamente!"
             )
 
             return redirect("dashboard")
-
     else:
         form = ProductForm()
 
@@ -215,7 +257,6 @@ def product_update(request, pk):
             )
 
             return redirect("dashboard")
-
     else:
         form = ProductForm(instance=product)
 
@@ -240,7 +281,6 @@ def product_delete(request, pk):
             "No puedes eliminar productos de otro vendedor."
         )
 
-    # El producto solo se elimina al confirmar mediante POST
     if request.method == "POST":
         product.delete()
 
@@ -251,15 +291,16 @@ def product_delete(request, pk):
 
         return redirect("dashboard")
 
-    # Muestra la pÃ¡gina de confirmaciÃ³n
     return render(
         request,
         "store/product_confirm_delete.html",
-        {
-            "product": product
-        }
+        {"product": product}
     )
 
+
+# =====================================
+# FUNCIONES DEL CARRITO
+# =====================================
 
 def get_user_cart(user):
     cart, created = Cart.objects.get_or_create(
@@ -279,7 +320,12 @@ def cart_detail(request):
 
     items = CartItem.objects.filter(
         cart=cart
-    ).select_related("product")
+    ).select_related(
+        "product",
+        "product__owner"
+    ).prefetch_related(
+        "product__categories"
+    )
 
     return render(request, "store/cart_detail.html", {
         "cart": cart,
@@ -319,7 +365,7 @@ def add_to_cart(request, product_id):
         if cart_item.quantity >= product.stock:
             messages.warning(
                 request,
-                "No hay mÃ¡s existencias disponibles."
+                "No hay más existencias disponibles."
             )
             return redirect("cart_detail")
 
@@ -328,7 +374,7 @@ def add_to_cart(request, product_id):
 
     messages.success(
         request,
-        f"{product.name} se agregÃ³ a tu carrito."
+        f"{product.name} se agregó a tu carrito."
     )
 
     return redirect("cart_detail")
@@ -353,7 +399,7 @@ def update_cart_item(request, item_id):
     except (TypeError, ValueError):
         messages.error(
             request,
-            "Ingresa una cantidad vÃ¡lida."
+            "Ingresa una cantidad válida."
         )
         return redirect("cart_detail")
 
@@ -405,4 +451,3 @@ def remove_from_cart(request, item_id):
     )
 
     return redirect("cart_detail")
-
