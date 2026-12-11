@@ -3,34 +3,26 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 
-from .models import User, Category, Product, Cart, CartItem
+from .models import (
+    User, Category, Product, Cart, CartItem,
+    Purchase, PurchaseItem, Review
+)
 
-
-# =====================================
-# FORMULARIO DE CREACIÓN DE USUARIO
-# =====================================
 
 class CustomUserCreationForm(UserCreationForm):
-
     class Meta:
         model = User
         fields = ("email", "username")
 
 
 class CustomUserChangeForm(UserChangeForm):
-
     class Meta:
         model = User
         fields = "__all__"
 
 
-# =====================================
-# ADMINISTRACIÓN DE USUARIOS
-# =====================================
-
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
-
     add_form = CustomUserCreationForm
     form = CustomUserChangeForm
     model = User
@@ -54,6 +46,7 @@ class CustomUserAdmin(UserAdmin):
             "fields": (
                 "is_seller",
                 "postal_code",
+                "profile_photo",
             )
         }),
     )
@@ -74,28 +67,14 @@ class CustomUserAdmin(UserAdmin):
     ordering = ("username",)
 
 
-# =====================================
-# ADMINISTRACIÓN DE CATEGORÍAS
-# =====================================
-
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-
-    list_display = (
-        "name",
-        "description",
-    )
-
+    list_display = ("name", "description")
     search_fields = ("name",)
 
 
-# =====================================
-# ADMINISTRACIÓN DE PRODUCTOS
-# =====================================
-
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-
     list_display = (
         "name",
         "price",
@@ -104,10 +83,7 @@ class ProductAdmin(admin.ModelAdmin):
         "owner",
     )
 
-    list_filter = (
-        "condition",
-        "categories",
-    )
+    list_filter = ("condition", "categories")
 
     search_fields = (
         "name",
@@ -118,27 +94,14 @@ class ProductAdmin(admin.ModelAdmin):
     filter_horizontal = ("categories",)
 
 
-# =====================================
-# PRODUCTOS DEL CARRITO
-# =====================================
-
 class CartItemInline(admin.TabularInline):
-
     model = CartItem
     extra = 0
 
 
-# =====================================
-# ADMINISTRACIÓN DEL CARRITO
-# =====================================
-
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
-
-    list_display = (
-        "user",
-        "created_at",
-    )
+    list_display = ("user", "created_at")
 
     search_fields = (
         "user__username",
@@ -150,11 +113,57 @@ class CartAdmin(admin.ModelAdmin):
 
 @admin.register(CartItem)
 class CartItemAdmin(admin.ModelAdmin):
-
     list_display = (
         "cart",
         "product",
         "quantity",
     )
 
-# Register your models here.
+
+class PurchaseItemInline(admin.TabularInline):
+    model = PurchaseItem
+    extra = 0
+    readonly_fields = (
+        "product_name",
+        "seller_name",
+        "quantity",
+        "unit_price",
+        "subtotal",
+    )
+
+
+@admin.register(Purchase)
+class PurchaseAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "buyer",
+        "purchased_at",
+        "total",
+    )
+
+    readonly_fields = (
+        "id",
+        "buyer",
+        "purchased_at",
+        "total",
+    )
+
+    inlines = [PurchaseItemInline]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = (
+        "seller",
+        "author",
+        "rating",
+        "created_at",
+    )
+
+    list_filter = ("rating",)
+
+    search_fields = (
+        "seller__username",
+        "author__username",
+        "comment",
+    )

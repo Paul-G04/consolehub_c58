@@ -1,260 +1,546 @@
-
 {% extends 'store/base.html' %}
 
 {% block title %}Inicio | GameMarket{% endblock %}
 
 {% block content %}
 
-<!-- PRESENTACIÓN -->
-<div class="p-5 mb-4 rounded-4"
-     style="background: linear-gradient(120deg, #25104b, #15152d);">
+<style>
+    /* Hero Banner Full-Width */
+    .gm-hero {
+        position: relative;
+        background:
+            radial-gradient(circle at 85% 25%, rgba(139, 92, 246, 0.35), transparent 50%),
+            radial-gradient(circle at 15% 85%, rgba(34, 211, 238, 0.16), transparent 45%),
+            linear-gradient(135deg, #231652 0%, #161033 55%, #110D26 100%);
+        border: 1px solid rgba(139, 92, 246, 0.42);
+        border-radius: 20px;
+        padding: clamp(1.75rem, 3.5vw, 3rem);
+        overflow: hidden;
+        box-shadow: 0 20px 45px rgba(5, 3, 18, 0.55);
+    }
 
-    <h1 class="display-4 fw-bold">
-        Encuentra tu consola favorita
-    </h1>
+    .gm-hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        background: rgba(139, 92, 246, 0.2);
+        border: 1px solid rgba(139, 92, 246, 0.45);
+        color: #DDD6FE;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 0.35rem 0.85rem;
+        border-radius: 999px;
+    }
 
-    <p class="lead">
-        Compra y vende consolas nuevas o usadas.
-        Encuentra las mejores opciones.
-    </p>
+    .gm-hero-stats {
+        background: rgba(17, 13, 38, 0.65);
+        border: 1px solid rgba(139, 92, 246, 0.28);
+        border-radius: 16px;
+        padding: 1.25rem;
+        backdrop-filter: blur(8px);
+    }
 
-    <a href="#productos" class="btn btn-purple btn-lg">
-        Explorar productos
-    </a>
-</div>
+    /* Filter Bar */
+    .gm-filter {
+        background: var(--gm-surface);
+        border: 1px solid var(--gm-border);
+        border-radius: 16px;
+        padding: 1.15rem 1.35rem;
+        box-shadow: 0 10px 28px rgba(5, 3, 18, 0.35);
+    }
 
+    /* Full-Width Responsive Product Grid */
+    .gm-catalog-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+        gap: 1.5rem;
+    }
 
-<!-- BÚSQUEDA Y FILTROS -->
-<h2 class="main-title mb-3" id="productos">
-    🎮 Productos disponibles
-</h2>
+    /* Product Card */
+    .gm-product-card {
+        height: 100%;
+        background: var(--gm-surface);
+        border: 1px solid var(--gm-border);
+        border-radius: 18px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
 
-<form method="GET" action="{% url 'home' %}"
-      class="row g-3 mb-4">
+    .gm-product-card:hover {
+        border-color: var(--gm-primary);
+        transform: translateY(-5px);
+        box-shadow: 0 16px 36px rgba(139, 92, 246, 0.22);
+    }
 
-    <div class="col-md-5">
-        <input
-            type="text"
-            name="q"
-            class="form-control"
-            placeholder="Buscar por nombre o descripción..."
-            value="{{ search_query }}"
-        >
-    </div>
+    /* 100% Full-Bleed Image Container */
+    .gm-product-image-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        background: linear-gradient(135deg, #1E1742, #130F2B);
+        overflow: hidden;
+        padding: 0;
+        margin: 0;
+        border-top-left-radius: 17px;
+        border-top-right-radius: 17px;
+        border-bottom: 1px solid var(--gm-border);
+    }
 
-    <div class="col-md-4">
-        <select name="category" class="form-select">
-            <option value="">Todas las categorías</option>
+    .gm-product-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        transition: transform 0.35s ease;
+    }
 
-            {% for category in categories %}
-                <option
-                    value="{{ category.id }}"
-                    {% if selected_category == category.id|stringformat:"s" %}
-                        selected
-                    {% endif %}
-                >
-                    {{ category.name }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
+    .gm-product-card:hover .gm-product-image {
+        transform: scale(1.04);
+    }
 
-    <div class="col-md-3 d-flex gap-2">
-        <button type="submit" class="btn btn-purple flex-grow-1">
-            Buscar
-        </button>
+    .gm-no-image {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        background: radial-gradient(circle at center, #2B215C 0%, #151030 100%);
+        color: #A78BFA;
+    }
 
-        <a href="{% url 'home' %}"
-           class="btn btn-outline-light">
-            Limpiar
-        </a>
-    </div>
-</form>
+    .gm-no-image i {
+        font-size: 3rem;
+        filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.45));
+    }
 
+    /* Condition Pill Overlay */
+    .gm-condition-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 0.3rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
 
-<!-- RESULTADOS -->
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <p class="text-light mb-0">
-        Productos encontrados:
-        <strong>{{ page_obj.paginator.count }}</strong>
-    </p>
+    .gm-condition-new {
+        background: rgba(16, 185, 129, 0.9);
+        color: #042F2E;
+    }
 
-    <small class="text-secondary">
-        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages|default:1 }}
-    </small>
-</div>
+    .gm-condition-used {
+        background: rgba(30, 27, 75, 0.88);
+        border: 1px solid rgba(167, 139, 250, 0.45);
+        color: #E2E8F0;
+    }
 
+    /* Card Body */
+    .gm-product-body {
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
 
-<!-- TARJETAS -->
-<div class="row g-4">
+    .gm-category-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-bottom: 0.65rem;
+    }
 
-    {% for product in products %}
+    .gm-cat-tag {
+        background: rgba(139, 92, 246, 0.16);
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        color: #C4B5FD;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 0.2rem 0.6rem;
+        border-radius: 6px;
+    }
 
-        <div class="col-md-6 col-lg-4">
+    .gm-product-title {
+        color: #FFFFFF;
+        font-size: 1.12rem;
+        font-weight: 700;
+        line-height: 1.35;
+        margin-bottom: 0.45rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
 
-            <div class="card product-card">
+    .gm-product-desc {
+        color: var(--gm-text-muted);
+        font-size: 0.87rem;
+        line-height: 1.45;
+        margin-bottom: 1rem;
+    }
 
-                {% if product.image %}
-                    <img
-                        src="{{ product.image.url }}"
-                        alt="{{ product.name }}"
-                    >
-                {% else %}
-                    <div class="d-flex align-items-center justify-content-center"
-                         style="height:190px; background:#29293c;">
-                        <span style="font-size:65px;">🎮</span>
-                    </div>
+    .gm-card-footer-meta {
+        margin-top: auto;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(47, 39, 92, 0.8);
+    }
+
+    .gm-price {
+        color: #FBBF24;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.45rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+    }
+
+    .gm-seller-info {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+        text-decoration: none;
+        background: rgba(17, 13, 38, 0.65);
+        border: 1px solid var(--gm-border);
+        padding: 0.25rem 0.65rem 0.25rem 0.3rem;
+        border-radius: 999px;
+        color: #E2E8F0;
+        transition: all 0.18s ease;
+    }
+
+    .gm-seller-info:hover {
+        border-color: var(--gm-primary);
+        color: #FFFFFF;
+        background: rgba(139, 92, 246, 0.18);
+    }
+
+    .gm-seller-photo {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1.5px solid var(--gm-primary);
+    }
+
+    .gm-seller-default {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #3B2875;
+        border: 1.5px solid var(--gm-primary);
+        font-size: 0.8rem;
+    }
+
+    .gm-seller-name {
+        font-size: 0.82rem;
+        font-weight: 600;
+        max-width: 115px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .gm-stock-pill {
+        font-size: 0.78rem;
+        color: #94A3B8;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .gm-buy-button {
+        width: 100%;
+        margin-top: 0.85rem;
+        padding: 0.65rem 1rem;
+        font-size: 0.92rem;
+    }
+</style>
+
+<!-- HERO SECTION -->
+<section class="gm-hero mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <div class="gm-hero-tag mb-3">
+                <i class="bi bi-stars"></i> Marketplace Gamer #1
+            </div>
+            <h1 class="display-5 fw-bold text-white mb-2" style="letter-spacing: -0.03em;">
+                Equipa tu setup en <span style="color: #A78BFA;">GameMarket</span>
+            </h1>
+            <p class="lead text-light opacity-75 mb-4" style="max-width: 680px;">
+                Compra y vende consolas de última generación, títulos físicos, ediciones de colección y periféricos con vendedores verificados de la comunidad.
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                <a href="#productos" class="btn btn-purple px-4 py-2">
+                    <i class="bi bi-controller me-2"></i>Explorar catálogo
+                </a>
+                {% if user.is_authenticated and user.is_seller %}
+                    <a href="{% url 'product_create' %}" class="btn btn-cyber-outline px-4 py-2">
+                        <i class="bi bi-plus-circle me-2"></i>Publicar artículo
+                    </a>
                 {% endif %}
-
-                <div class="card-body d-flex flex-column">
-
-                    <h5 class="card-title">
-                        {{ product.name }}
-                    </h5>
-
-                    <p class="text-secondary-emphasis">
-                        {{ product.description|truncatewords:15 }}
-                    </p>
-
-                    <div class="mb-2">
-                        {% for category in product.categories.all %}
-                            <span class="badge bg-secondary">
-                                {{ category.name }}
-                            </span>
-                        {% endfor %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="gm-hero-stats">
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="p-2 rounded-3" style="background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.25);">
+                            <div class="fs-3 fw-bold text-white">{{ page_obj.paginator.count }}</div>
+                            <div class="small text-secondary">Artículos activos</div>
+                        </div>
                     </div>
-
-                    <h4 class="text-warning">
-                        ${{ product.price }}
-                    </h4>
-
-                    <p>
-                        {% if product.condition == "new" %}
-                            <span class="badge bg-success">Nuevo</span>
-                        {% else %}
-                            <span class="badge bg-secondary">Usado</span>
-                        {% endif %}
-                    </p>
-
-                    <p class="mb-2">
-                        Vendedor: {{ product.owner.username }}
-                    </p>
-
-                    <p class="small text-light">
-                        Existencias: {{ product.stock }}
-                    </p>
-
-                    <div class="mt-auto">
-
-                        {% if user.is_authenticated %}
-
-                            {% if product.stock > 0 %}
-                                <form method="POST"
-                                      action="{% url 'add_to_cart' product.id %}">
-                                    {% csrf_token %}
-
-                                    <button type="submit"
-                                            class="btn btn-purple w-100">
-                                        🛒 Agregar al carrito
-                                    </button>
-                                </form>
-                            {% else %}
-                                <button class="btn btn-secondary w-100"
-                                        disabled>
-                                    Sin existencias
-                                </button>
-                            {% endif %}
-
-                        {% else %}
-
-                            <a href="{% url 'login' %}"
-                               class="btn btn-outline-light w-100">
-                                Inicia sesión para comprar
-                            </a>
-
-                        {% endif %}
-
+                    <div class="col-6">
+                        <div class="p-2 rounded-3" style="background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.25);">
+                            <div class="fs-3 fw-bold text-info">{{ categories|length }}</div>
+                            <div class="small text-secondary">Categorías</div>
+                        </div>
                     </div>
-
+                    <div class="col-12">
+                        <div class="d-flex align-items-center justify-content-center gap-2 small text-light opacity-75 pt-1">
+                            <i class="bi bi-shield-check text-success fs-5"></i>
+                            <span>Compras protegidas y recibo digital instantáneo</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
+</section>
 
-    {% empty %}
+<!-- HEADER & FILTER BAR -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" id="productos">
+    <h2 class="main-title h3 mb-0 d-flex align-items-center gap-2">
+        <i class="bi bi-fire text-warning"></i> Productos disponibles
+    </h2>
+    <span class="badge rounded-pill px-3 py-2" style="background: var(--gm-surface); border: 1px solid var(--gm-border); color: #CBD5E1; font-size: 0.85rem;">
+        Mostrando <strong class="text-white">{{ page_obj.paginator.count }}</strong> resultados
+    </span>
+</div>
 
-        <div class="col-12">
-            <div class="alert alert-dark">
-                No se encontraron productos.
-
-                Intenta cambiar tu búsqueda o seleccionar otra categoría.
+<form method="GET" action="{% url 'home' %}" class="gm-filter mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-5 col-lg-6">
+            <div class="input-group">
+                <span class="input-group-text border-end-0" style="background: #130F2B; border-color: var(--gm-border); color: #8B5CF6;">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input
+                    type="text"
+                    name="q"
+                    class="form-control border-start-0"
+                    placeholder="Buscar consolas, juegos, controles..."
+                    value="{{ search_query }}"
+                >
             </div>
         </div>
 
-    {% endfor %}
+        <div class="col-md-4 col-lg-3">
+            <select name="category" class="form-select">
+                <option value="">Todas las categorías</option>
+                {% for category in categories %}
+                    <option
+                        value="{{ category.id }}"
+                        {% if selected_category == category.id|stringformat:"s" %}selected{% endif %}
+                    >
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
 
-</div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-purple flex-grow-1 py-2">
+                <i class="bi bi-funnel-fill me-1"></i> Filtrar
+            </button>
+            <a href="{% url 'home' %}" class="btn btn-cyber-outline py-2 px-3" title="Limpiar filtros">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </div>
+</form>
 
+<!-- FULL-WIDTH PRODUCT GRID -->
+{% if products %}
+    <div class="gm-catalog-grid">
+        {% for product in products %}
+            <article class="gm-product-card">
 
-<!-- PAGINACIÓN -->
+                <!-- 100% FULL-BLEED TOP IMAGE FRAME -->
+                <div class="gm-product-image-container">
+                    {% if product.image %}
+                        <img
+                            src="{{ product.image.url }}"
+                            alt="{{ product.name }}"
+                            class="gm-product-image"
+                            loading="lazy"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                        >
+                        <div class="gm-no-image" style="display: none;">
+                            <i class="bi bi-controller"></i>
+                            <span class="small fw-semibold">Sin imagen</span>
+                        </div>
+                    {% else %}
+                        <div class="gm-no-image">
+                            <i class="bi bi-controller"></i>
+                            <span class="small fw-semibold">GameMarket</span>
+                        </div>
+                    {% endif %}
+
+                    {% if product.condition == "new" %}
+                        <span class="gm-condition-badge gm-condition-new">
+                            <i class="bi bi-sparkle me-1"></i>Nuevo
+                        </span>
+                    {% else %}
+                        <span class="gm-condition-badge gm-condition-used">
+                            Usado
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- CARD CONTENT -->
+                <div class="gm-product-body">
+
+                    {% if product.categories.all %}
+                        <div class="gm-category-pills">
+                            {% for category in product.categories.all %}
+                                <span class="gm-cat-tag">{{ category.name }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <h5 class="gm-product-title">
+                        {{ product.name }}
+                    </h5>
+
+                    <p class="gm-product-desc">
+                        {{ product.description|truncatewords:14 }}
+                    </p>
+
+                    <div class="gm-card-footer-meta">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <div class="gm-price">
+                                ${{ product.price }}
+                            </div>
+
+                            <a
+                                href="{% url 'seller_profile' product.owner.id %}"
+                                class="gm-seller-info"
+                                title="Ver perfil de {{ product.owner.username }}"
+                            >
+                                {% if product.owner.profile_photo %}
+                                    <img
+                                        src="{{ product.owner.profile_photo.url }}"
+                                        alt="Foto de {{ product.owner.username }}"
+                                        class="gm-seller-photo"
+                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+                                    >
+                                    <span class="gm-seller-default" style="display: none;">👤</span>
+                                {% else %}
+                                    <span class="gm-seller-default">👤</span>
+                                {% endif %}
+
+                                <span class="gm-seller-name">
+                                    {{ product.owner.username }}
+                                </span>
+                            </a>
+                        </div>
+
+                        <div class="gm-stock-pill">
+                            {% if product.stock > 0 %}
+                                <i class="bi bi-box-seam text-info"></i>
+                                <span>Existencias: <strong class="text-white">{{ product.stock }}</strong></span>
+                            {% else %}
+                                <i class="bi bi-x-circle text-danger"></i>
+                                <span class="text-danger fw-semibold">Agotado</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- ACTION BUTTON -->
+                        {% if user.is_authenticated %}
+                            {% if product.owner_id == user.id %}
+                                <a href="{% url 'product_update' product.id %}" class="btn btn-cyber-outline gm-buy-button">
+                                    <i class="bi bi-pencil-square me-1"></i> Tu publicación
+                                </a>
+                            {% elif product.stock > 0 %}
+                                <form method="POST" action="{% url 'add_to_cart' product.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-purple gm-buy-button">
+                                        <i class="bi bi-cart-plus-fill me-1"></i> Agregar al carrito
+                                    </button>
+                                </form>
+                            {% else %}
+                                <button class="btn btn-secondary gm-buy-button opacity-50" disabled>
+                                    Sin existencias
+                                </button>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-cyber-outline gm-buy-button">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Inicia sesión para comprar
+                            </a>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="panel-dark text-center py-5 px-3">
+        <i class="bi bi-search fs-1 text-primary mb-3 d-block"></i>
+        <h4 class="fw-bold text-white">No se encontraron productos</h4>
+        <p class="text-secondary mb-3">Intenta con otro término de búsqueda o explora todas las categorías.</p>
+        <a href="{% url 'home' %}" class="btn btn-purple px-4">Ver todo el catálogo</a>
+    </div>
+{% endif %}
+
+<!-- PAGINATION -->
 {% if page_obj.paginator.num_pages > 1 %}
-
 <nav class="mt-5" aria-label="Paginación de productos">
-
     <ul class="pagination justify-content-center flex-wrap">
 
         {% if page_obj.has_previous %}
             <li class="page-item">
-                <a class="page-link"
-                   href="?q={{ search_query|urlencode }}&category={{ selected_category|urlencode }}&page={{ page_obj.previous_page_number }}">
-                    Anterior
+                <a class="page-link" href="?q={{ search_query|urlencode }}&category={{ selected_category|urlencode }}&page={{ page_obj.previous_page_number }}">
+                    <i class="bi bi-chevron-left"></i> Anterior
                 </a>
-            </li>
-        {% else %}
-            <li class="page-item disabled">
-                <span class="page-link">Anterior</span>
             </li>
         {% endif %}
 
-
         {% for number in page_obj.paginator.page_range %}
-
-            {% if page_obj.number == number %}
-
-                <li class="page-item active">
-                    <span class="page-link">{{ number }}</span>
-                </li>
-
-            {% else %}
-
-                <li class="page-item">
-                    <a class="page-link"
-                       href="?q={{ search_query|urlencode }}&category={{ selected_category|urlencode }}&page={{ number }}">
-                        {{ number }}
-                    </a>
-                </li>
-
-            {% endif %}
-
+            <li class="page-item {% if page_obj.number == number %}active{% endif %}">
+                <a class="page-link" href="?q={{ search_query|urlencode }}&category={{ selected_category|urlencode }}&page={{ number }}">
+                    {{ number }}
+                </a>
+            </li>
         {% endfor %}
-
 
         {% if page_obj.has_next %}
             <li class="page-item">
-                <a class="page-link"
-                   href="?q={{ search_query|urlencode }}&category={{ selected_category|urlencode }}&page={{ page_obj.next_page_number }}">
-                    Siguiente
+                <a class="page-link" href="?q={{ search_query|urlencode }}&category={{ selected_category|urlencode }}&page={{ page_obj.next_page_number }}">
+                    Siguiente <i class="bi bi-chevron-right"></i>
                 </a>
-            </li>
-        {% else %}
-            <li class="page-item disabled">
-                <span class="page-link">Siguiente</span>
             </li>
         {% endif %}
 
     </ul>
-
 </nav>
-
 {% endif %}
 
 {% endblock %}

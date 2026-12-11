@@ -2,9 +2,8 @@
 from django.urls import path
 from . import views
 
-urlpatterns = [
 
-    # Inicio
+urlpatterns = [
     path("", views.home, name="home"),
 
     # Autenticación
@@ -25,7 +24,7 @@ urlpatterns = [
         name="dashboard"
     ),
 
-    # CRUD de productos
+    # Productos
     path(
         "products/create/",
         views.product_create,
@@ -44,7 +43,7 @@ urlpatterns = [
         name="product_delete"
     ),
 
-    # Carrito de compras
+    # Carrito
     path(
         "cart/",
         views.cart_detail,
@@ -67,5 +66,31 @@ urlpatterns = [
         "cart/remove/<uuid:item_id>/",
         views.remove_from_cart,
         name="remove_from_cart"
+    ),
+
+    # Comprar y recibos
+    path(
+        "cart/checkout/",
+        views.checkout,
+        name="checkout"
+    ),
+
+    path(
+        "compras/<uuid:purchase_id>/recibo/",
+        views.purchase_receipt,
+        name="purchase_receipt"
+    ),
+
+    # Perfiles
+    path(
+        "perfil/",
+        views.profile,
+        name="profile"
+    ),
+
+    path(
+        "vendedor/<uuid:user_id>/",
+        views.seller_profile,
+        name="seller_profile"
     ),
 ]

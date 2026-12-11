@@ -1,0 +1,393 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Recibo #{{ purchase.id }} | GameMarket{% endblock %}
+
+{% block content %}
+
+<style>
+    .receipt-wrapper {
+        max-width: 1120px;
+        margin: 0 auto;
+    }
+
+    .receipt-card {
+        background: var(--gm-surface);
+        border: 1px solid rgba(139, 92, 246, 0.45);
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 24px 55px rgba(5, 3, 18, 0.65);
+    }
+
+    .receipt-top-banner {
+        background: linear-gradient(135deg, #27185C 0%, #171236 100%);
+        border-bottom: 1px solid var(--gm-border);
+        padding: 2rem 2.25rem;
+    }
+
+    .receipt-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: #34D399;
+        font-weight: 800;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.4rem 0.9rem;
+        border-radius: 999px;
+    }
+
+    .receipt-meta-box {
+        background: rgba(17, 13, 38, 0.65);
+        border: 1px solid var(--gm-border);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+        height: 100%;
+    }
+
+    .receipt-meta-label {
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94A3B8;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .receipt-meta-value {
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .receipt-table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #F8FAFC;
+        --bs-table-border-color: var(--gm-border);
+        margin-bottom: 0;
+    }
+
+    .receipt-table thead th {
+        background: #130F2B;
+        color: #C4B5FD;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 700;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .receipt-table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .receipt-item-thumb {
+        width: 52px;
+        height: 44px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid var(--gm-border);
+        background: #130F2B;
+    }
+
+    .receipt-total-panel {
+        background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(16, 185, 129, 0.12));
+        border: 1px solid rgba(139, 92, 246, 0.45);
+        border-radius: 16px;
+        padding: 1.35rem 1.65rem;
+    }
+
+    /* CSS Verification Barcode */
+    .receipt-barcode-box {
+        background: #130F2B;
+        border: 1px dashed var(--gm-border);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+    }
+
+    .barcode-bars {
+        height: 42px;
+        width: 100%;
+        max-width: 240px;
+        background: repeating-linear-gradient(
+            90deg,
+            #E2E8F0 0px, #E2E8F0 2px,
+            transparent 2px, transparent 5px,
+            #E2E8F0 5px, #E2E8F0 9px,
+            transparent 9px, transparent 11px,
+            #E2E8F0 11px, #E2E8F0 12px,
+            transparent 12px, transparent 16px
+        );
+        opacity: 0.9;
+    }
+
+    /* PRINT STYLESHEET: Crisp 1-page printable invoice */
+    @media print {
+        @page {
+            size: letter portrait;
+            margin: 12mm;
+        }
+
+        body {
+            background: #FFFFFF !important;
+            color: #111827 !important;
+            font-size: 11pt !important;
+        }
+
+        nav.gm-navbar,
+        footer,
+        .no-print {
+            display: none !important;
+        }
+
+        main.gm-shell {
+            padding: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .receipt-wrapper {
+            max-width: 100% !important;
+        }
+
+        .receipt-card {
+            background: #FFFFFF !important;
+            border: 1.5px solid #D1D5DB !important;
+            border-radius: 10px !important;
+            box-shadow: none !important;
+            page-break-inside: avoid;
+        }
+
+        .receipt-top-banner {
+            background: #F3F4F6 !important;
+            border-bottom: 1.5px solid #D1D5DB !important;
+            padding: 1.25rem 1.5rem !important;
+        }
+
+        .receipt-top-banner h1,
+        .receipt-top-banner h2,
+        .receipt-meta-value,
+        .receipt-table tbody td,
+        .receipt-total-panel * {
+            color: #111827 !important;
+        }
+
+        .receipt-status-badge {
+            background: #ECFDF5 !important;
+            border: 1px solid #059669 !important;
+            color: #065F46 !important;
+        }
+
+        .receipt-meta-box,
+        .receipt-barcode-box,
+        .receipt-total-panel {
+            background: #F9FAFB !important;
+            border: 1px solid #D1D5DB !important;
+        }
+
+        .receipt-table thead th {
+            background: #E5E7EB !important;
+            color: #111827 !important;
+            border-bottom: 1.5px solid #9CA3AF !important;
+        }
+
+        .barcode-bars {
+            background: repeating-linear-gradient(
+                90deg,
+                #111827 0px, #111827 2px,
+                transparent 2px, transparent 5px,
+                #111827 5px, #111827 9px,
+                transparent 9px, transparent 11px,
+                #111827 11px, #111827 12px,
+                transparent 12px, transparent 16px
+            ) !important;
+        }
+
+        a {
+            color: #111827 !important;
+            text-decoration: none !important;
+        }
+    }
+</style>
+
+<div class="receipt-wrapper">
+    <div class="receipt-card">
+
+        <!-- INVOICE HEADER -->
+        <div class="receipt-top-banner">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="brand-badge-icon"><i class="bi bi-controller"></i></span>
+                        <h1 class="h3 fw-bold text-white mb-0">GameMarket</h1>
+                    </div>
+                    <p class="text-secondary small mb-0">Comprobante Digital Oficial de Compra</p>
+                </div>
+
+                <div class="text-md-end">
+                    <div class="receipt-status-badge mb-2">
+                        <i class="bi bi-check-circle-fill"></i> Compra Confirmada
+                    </div>
+                    <div class="text-white fw-bold" style="font-family: 'JetBrains Mono', monospace; font-size: 1.15rem;">
+                        ORDEN #GM-{{ purchase.id|stringformat:"06d" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BODY -->
+        <div class="p-4 p-md-5">
+
+            <!-- METADATA CARDS -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="receipt-meta-box">
+                        <div class="receipt-meta-label">Número de compra</div>
+                        <div class="receipt-meta-value" style="font-family: 'JetBrains Mono', monospace;">
+                            #{{ purchase.id }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="receipt-meta-box">
+                        <div class="receipt-meta-label">Fecha y hora</div>
+                        <div class="receipt-meta-value">
+                            {{ purchase.purchased_at|date:"d/m/Y H:i" }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="receipt-meta-box">
+                        <div class="receipt-meta-label">Comprador</div>
+                        <div class="receipt-meta-value">
+                            <i class="bi bi-person-check text-primary me-1"></i>{{ purchase.buyer.username }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="receipt-meta-box">
+                        <div class="receipt-meta-label">Estado del pago</div>
+                        <div class="receipt-meta-value text-success">
+                            Pagado • Verificado
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ITEMIZED INVOICE TABLE -->
+            <div class="table-responsive rounded-3 border mb-4" style="border-color: var(--gm-border) !important;">
+                <table class="table receipt-table">
+                    <thead>
+                        <tr>
+                            <th>Artículo</th>
+                            <th>Vendedor</th>
+                            <th class="text-end">Precio unitario</th>
+                            <th class="text-center">Cant.</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        {% if item.product and item.product.image %}
+                                            <img src="{{ item.product.image.url }}"
+                                                 alt="{{ item.product_name }}"
+                                                 class="receipt-item-thumb">
+                                        {% else %}
+                                            <div class="receipt-item-thumb d-flex align-items-center justify-content-center">
+                                                🎮
+                                            </div>
+                                        {% endif %}
+                                        <span class="fw-bold text-white">{{ item.product_name }}</span>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    {% if item.seller %}
+                                        <a href="{% url 'seller_profile' item.seller.id %}"
+                                           class="text-decoration-none fw-semibold"
+                                           style="color: #C4B5FD;">
+                                            {{ item.seller_name }}
+                                        </a>
+                                    {% else %}
+                                        <span class="text-secondary">{{ item.seller_name }}</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-end" style="font-family: 'JetBrains Mono', monospace;">
+                                    ${{ item.unit_price|floatformat:2 }}
+                                </td>
+
+                                <td class="text-center fw-bold">
+                                    {{ item.quantity }}
+                                </td>
+
+                                <td class="text-end fw-bold text-warning" style="font-family: 'JetBrains Mono', monospace;">
+                                    ${{ item.subtotal|floatformat:2 }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VERIFICATION BARCODE & TOTAL PAID -->
+            <div class="row g-4 align-items-center mb-4">
+                <div class="col-md-7">
+                    <div class="receipt-barcode-box d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                        <div>
+                            <div class="small fw-bold text-white mb-1">
+                                <i class="bi bi-qr-code-scan text-info me-1"></i> Sello Digital de Autenticidad
+                            </div>
+                            <div class="small text-secondary" style="font-family: 'JetBrains Mono', monospace;">
+                                GM-{{ purchase.id }}-{{ purchase.buyer.id }}-VERIFIED
+                            </div>
+                        </div>
+                        <div class="barcode-bars" aria-hidden="true"></div>
+                    </div>
+                </div>
+
+                <div class="col-md-5">
+                    <div class="receipt-total-panel text-md-end">
+                        <div class="small text-uppercase fw-bold text-secondary mb-1" style="letter-spacing: 0.06em;">
+                            Total pagado
+                        </div>
+                        <div class="display-6 fw-bold text-warning mb-0" style="font-family: 'JetBrains Mono', monospace;">
+                            ${{ purchase.total|floatformat:2 }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTION BUTTONS (HIDDEN ON PRINT) -->
+            <div class="d-flex flex-wrap justify-content-center justify-content-md-between align-items-center gap-3 pt-3 border-top no-print"
+                 style="border-color: var(--gm-border) !important;">
+                <button type="button"
+                        onclick="window.print()"
+                        class="btn btn-purple px-4 py-2">
+                    <i class="bi bi-printer-fill me-2"></i>Imprimir recibo / Guardar PDF
+                </button>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'profile' %}" class="btn btn-cyber-outline px-4 py-2">
+                        <i class="bi bi-bag-check me-2"></i>Ver mis compras
+                    </a>
+                    <a href="{% url 'home' %}" class="btn btn-cyber-outline px-4 py-2">
+                        <i class="bi bi-house-door me-2"></i>Volver al inicio
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

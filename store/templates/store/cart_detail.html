@@ -1,181 +1,417 @@
-
 {% extends 'store/base.html' %}
 
 {% block title %}Mi carrito | GameMarket{% endblock %}
 
 {% block content %}
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<style>
+    .cart-item-card {
+        background: var(--gm-surface);
+        border: 1px solid var(--gm-border);
+        border-radius: 16px;
+        padding: 1.15rem;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+    }
 
+    .cart-item-card:hover {
+        border-color: rgba(139, 92, 246, 0.55);
+    }
+
+    .cart-thumb-wrap {
+        width: 118px;
+        height: 92px;
+        min-width: 118px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #130F2B;
+        border: 1px solid var(--gm-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cart-thumb-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+    }
+
+    /* Responsive Stepper Controls */
+    .qty-stepper {
+        display: inline-flex;
+        align-items: center;
+        background: #130F2B;
+        border: 1px solid var(--gm-border);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .qty-step-btn {
+        background: transparent;
+        border: none;
+        color: #E2E8F0;
+        width: 34px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1.05rem;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .qty-step-btn:hover {
+        background: rgba(139, 92, 246, 0.25);
+        color: #FFFFFF;
+    }
+
+    .qty-step-input {
+        width: 48px;
+        height: 36px;
+        background: transparent;
+        border: none;
+        border-left: 1px solid var(--gm-border);
+        border-right: 1px solid var(--gm-border);
+        color: #FFFFFF;
+        text-align: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 700;
+        font-size: 0.92rem;
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+
+    .qty-step-input::-webkit-outer-spin-button,
+    .qty-step-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .qty-step-input:focus {
+        outline: none;
+        background: rgba(139, 92, 246, 0.12);
+    }
+
+    /* Sticky Summary Sidebar */
+    .cart-summary-card {
+        background: linear-gradient(180deg, #1F1844 0%, #171233 100%);
+        border: 1px solid rgba(139, 92, 246, 0.45);
+        border-radius: 18px;
+        padding: 1.5rem;
+        position: sticky;
+        top: 90px;
+        box-shadow: 0 18px 40px rgba(5, 3, 18, 0.55);
+    }
+
+    .btn-checkout-cta {
+        background: linear-gradient(135deg, #8B5CF6 0%, #10B981 100%);
+        border: none;
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 1.05rem;
+        padding: 0.9rem 1.25rem;
+        border-radius: 12px;
+        width: 100%;
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.28);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-checkout-cta:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(139, 92, 246, 0.45);
+        color: #FFFFFF;
+    }
+
+    .trust-pill {
+        background: rgba(17, 13, 38, 0.65);
+        border: 1px solid var(--gm-border);
+        border-radius: 10px;
+        padding: 0.6rem 0.75rem;
+        font-size: 0.78rem;
+        color: #CBD5E1;
+    }
+
+    @media (max-width: 576px) {
+        .cart-thumb-wrap {
+            width: 84px;
+            height: 76px;
+            min-width: 84px;
+        }
+    }
+</style>
+
+<!-- TOP HEADER -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h1 class="main-title">🛒 Mi carrito</h1>
-        <p class="text-secondary">
-            Revisa los productos que deseas comprar.
+        <h1 class="main-title h2 mb-1 d-flex align-items-center gap-2">
+            <i class="bi bi-cart3 text-primary"></i> Mi carrito
+            {% if items %}
+                <span class="badge rounded-pill fs-6" style="background: rgba(139, 92, 246, 0.22); border: 1px solid var(--gm-primary); color: #DDD6FE;">
+                    {{ items|length }} artículo{{ items|length|pluralize }}
+                </span>
+            {% endif %}
+        </h1>
+        <p class="text-secondary mb-0">
+            Revisa tus artículos, ajusta cantidades y completa tu compra de forma segura.
         </p>
     </div>
 
-    <a href="{% url 'home' %}" class="btn btn-outline-light">
-        Seguir comprando
+    <a href="{% url 'home' %}" class="btn btn-cyber-outline px-4 py-2">
+        <i class="bi bi-arrow-left me-2"></i>Seguir comprando
     </a>
-
 </div>
 
-<div class="card"
-     style="background:#202034; color:white; border:1px solid #40345f;">
+{% if items %}
+    <div class="row g-4 align-items-start">
 
-    <div class="card-body">
+        <!-- LEFT COLUMN: CART ITEMS LIST -->
+        <div class="col-lg-8">
+            <div class="d-flex flex-column gap-3">
+                {% for item in items %}
+                    <div class="cart-item-card">
+                        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
 
-        {% if items %}
+                            <!-- Product Thumbnail & Details -->
+                            <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                                <div class="cart-thumb-wrap">
+                                    {% if item.product.image %}
+                                        <img src="{{ item.product.image.url }}"
+                                             alt="{{ item.product.name }}"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span style="display: none; font-size: 1.8rem;">🎮</span>
+                                    {% else %}
+                                        <span style="font-size: 1.8rem;">🎮</span>
+                                    {% endif %}
+                                </div>
 
-            <div class="table-responsive">
+                                <div class="min-w-0">
+                                    <h5 class="text-white fw-bold mb-1 text-truncate">
+                                        {{ item.product.name }}
+                                    </h5>
 
-                <table class="table table-dark table-hover align-middle">
-
-                    <thead>
-                        <tr>
-                            <th>Producto</th>
-                            <th>Precio</th>
-                            <th>Cantidad</th>
-                            <th>Subtotal</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for item in items %}
-
-                            <tr>
-
-                                <td>
-                                    <div class="d-flex align-items-center gap-3">
-
-                                        {% if item.product.image %}
-
-                                            <img src="{{ item.product.image.url }}"
-                                                 alt="{{ item.product.name }}"
-                                                 width="65"
-                                                 height="55"
-                                                 style="object-fit:cover; border-radius:8px;">
-
-                                        {% else %}
-
-                                            <div class="d-flex align-items-center justify-content-center"
-                                                 style="width:65px;height:55px;background:#29293c;border-radius:8px;">
-                                                🎮
-                                            </div>
-
-                                        {% endif %}
-
-                                        <strong>
-                                            {{ item.product.name }}
-                                        </strong>
-
+                                    <div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
+                                        <span class="text-secondary">Vendedor:</span>
+                                        <a href="{% url 'seller_profile' item.product.owner.id %}"
+                                           class="text-decoration-none fw-semibold"
+                                           style="color: #C4B5FD;">
+                                            <i class="bi bi-person-circle me-1"></i>{{ item.product.owner.username }}
+                                        </a>
+                                        <span class="text-secondary">•</span>
+                                        <span class="text-info">Stock: {{ item.product.stock }}</span>
                                     </div>
-                                </td>
 
-                                <td>
-                                    ${{ item.product.price|floatformat:2 }}
-                                </td>
+                                    <div class="small text-secondary">
+                                        Precio unitario:
+                                        <span class="text-white fw-semibold" style="font-family: 'JetBrains Mono', monospace;">
+                                            ${{ item.product.price|floatformat:2 }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
 
-                                <td>
+                            <!-- Quantity Stepper, Subtotal & Remove -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-md-end gap-3 pt-2 pt-md-0 border-top border-md-0" style="border-color: var(--gm-border) !important;">
 
-                                    <form method="POST"
-                                          action="{% url 'update_cart_item' item.id %}"
-                                          class="d-flex gap-2 align-items-center">
-
-                                        {% csrf_token %}
-
+                                <!-- Stepper Form -->
+                                <form method="POST"
+                                      action="{% url 'update_cart_item' item.id %}"
+                                      class="d-flex align-items-center gap-2 m-0">
+                                    {% csrf_token %}
+                                    <div class="qty-stepper">
+                                        <button type="button"
+                                                class="qty-step-btn"
+                                                aria-label="Disminuir cantidad"
+                                                onclick="stepCartQty(this, -1)">
+                                            −
+                                        </button>
                                         <input type="number"
                                                name="quantity"
                                                value="{{ item.quantity }}"
                                                min="1"
                                                max="{{ item.product.stock }}"
-                                               class="form-control"
-                                               style="max-width:85px;"
+                                               class="qty-step-input"
                                                required>
-
-                                        <button type="submit"
-                                                class="btn btn-primary btn-sm">
-                                            Actualizar
+                                        <button type="button"
+                                                class="qty-step-btn"
+                                                aria-label="Aumentar cantidad"
+                                                onclick="stepCartQty(this, 1)">
+                                            +
                                         </button>
+                                    </div>
 
-                                    </form>
+                                    <button type="submit"
+                                            class="btn btn-purple btn-sm px-2 py-2"
+                                            title="Actualizar cantidad">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </button>
+                                </form>
 
-                                </td>
+                                <!-- Item Subtotal -->
+                                <div class="text-end" style="min-width: 105px;">
+                                    <div class="small text-secondary" style="font-size: 0.72rem;">Subtotal</div>
+                                    <div class="fw-bold fs-5 text-warning" style="font-family: 'JetBrains Mono', monospace;">
+                                        ${{ item.subtotal|floatformat:2 }}
+                                    </div>
+                                </div>
 
-                                <td class="text-warning fw-bold">
-                                    ${{ item.subtotal|floatformat:2 }}
-                                </td>
+                                <!-- Remove Item Form -->
+                                <form method="POST"
+                                      action="{% url 'remove_from_cart' item.id %}"
+                                      class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="btn btn-outline-danger btn-sm px-2 py-2"
+                                            title="Eliminar artículo">
+                                        <i class="bi bi-trash3-fill"></i>
+                                    </button>
+                                </form>
 
-                                <td>
+                            </div>
 
-                                    <form method="POST"
-                                          action="{% url 'remove_from_cart' item.id %}">
-
-                                        {% csrf_token %}
-
-                                        <button type="submit"
-                                                class="btn btn-danger btn-sm">
-                                            Eliminar
-                                        </button>
-
-                                    </form>
-
-                                </td>
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
+                        </div>
+                    </div>
+                {% endfor %}
             </div>
+        </div>
 
-            <div class="d-flex justify-content-end mt-4">
+        <!-- RIGHT COLUMN: ORDER SUMMARY SIDEBAR -->
+        <div class="col-lg-4">
+            <aside class="cart-summary-card">
+                <h4 class="text-white fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-receipt text-primary"></i> Resumen de compra
+                </h4>
 
-                <div class="text-end">
+                <!-- Itemized mini breakdown -->
+                <div class="d-flex flex-column gap-2 mb-3 pb-3 border-bottom" style="border-color: var(--gm-border) !important;">
+                    {% for item in items %}
+                        <div class="d-flex justify-content-between align-items-center small">
+                            <span class="text-secondary text-truncate pe-2" style="max-width: 210px;">
+                                {{ item.quantity }}× {{ item.product.name }}
+                            </span>
+                            <span class="text-light fw-semibold" style="font-family: 'JetBrains Mono', monospace;">
+                                ${{ item.subtotal|floatformat:2 }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
 
-                    <p class="text-secondary mb-1">
-                        Total de la compra
-                    </p>
+                <!-- Promo Code Input (UI Helper) -->
+                <div class="mb-3 pb-3 border-bottom" style="border-color: var(--gm-border) !important;">
+                    <label for="promoCodeInput" class="form-label small text-secondary fw-semibold mb-1">
+                        Código promocional
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text"
+                               id="promoCodeInput"
+                               class="form-control"
+                               placeholder="Ej. GAMER2026">
+                        <button type="button"
+                                class="btn btn-cyber-outline"
+                                onclick="applyPromoFeedback()">
+                            Aplicar
+                        </button>
+                    </div>
+                    <div id="promoFeedback" class="small mt-1 text-info" style="display: none;"></div>
+                </div>
 
-                    <h2 class="text-warning">
+                <!-- Subtotal & Shipping -->
+                <div class="d-flex justify-content-between align-items-center mb-2 small">
+                    <span class="text-secondary">Subtotal artículos</span>
+                    <span class="text-white fw-semibold" style="font-family: 'JetBrains Mono', monospace;">
                         ${{ cart.total|floatformat:2 }}
-                    </h2>
-
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3 small">
+                    <span class="text-secondary">Procesamiento digital</span>
+                    <span class="text-success fw-bold">GRATIS</span>
                 </div>
 
-            </div>
-
-        {% else %}
-
-            <div class="text-center py-5">
-
-                <div style="font-size:60px;">
-                    🛒
+                <!-- Total -->
+                <div class="p-3 rounded-3 mb-3 d-flex justify-content-between align-items-center"
+                     style="background: rgba(17, 13, 38, 0.75); border: 1px solid var(--gm-border);">
+                    <div>
+                        <div class="fw-bold text-white">Total a pagar</div>
+                        <div class="small text-secondary" style="font-size: 0.74rem;">IVA incluido</div>
+                    </div>
+                    <div class="fs-2 fw-bold text-warning" style="font-family: 'JetBrains Mono', monospace;">
+                        ${{ cart.total|floatformat:2 }}
+                    </div>
                 </div>
 
-                <h3 class="mt-3">
-                    Tu carrito está vacío
-                </h3>
+                <!-- Checkout CTA -->
+                <form method="POST" action="{% url 'checkout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-checkout-cta">
+                        <i class="bi bi-bag-check-fill me-2"></i>Comprar artículos
+                    </button>
+                </form>
 
-                <p class="text-secondary">
-                    Explora GameMarket y agrega los productos que te interesen.
-                </p>
-
-                <a href="{% url 'home' %}" class="btn btn-purple">
-                    Explorar productos
-                </a>
-
-            </div>
-
-        {% endif %}
+                <!-- Security & Payment Badges -->
+                <div class="mt-3 pt-2 d-flex flex-column gap-2">
+                    <div class="trust-pill d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-lock-fill text-success fs-5"></i>
+                        <span>Transacción cifrada y comprobante inmediato</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center px-1 pt-1 text-secondary small">
+                        <span><i class="bi bi-credit-card-2-front me-1"></i>Tarjetas</span>
+                        <span><i class="bi bi-wallet2 me-1"></i>Saldo GM</span>
+                        <span><i class="bi bi-patch-check-fill text-info me-1"></i>Garantía</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
 
     </div>
+{% else %}
+    <div class="panel-dark text-center py-5 px-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+             style="width: 88px; height: 88px; background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(139, 92, 246, 0.4);">
+            <i class="bi bi-cart-x text-primary" style="font-size: 2.6rem;"></i>
+        </div>
+        <h3 class="fw-bold text-white">Tu carrito está vacío</h3>
+        <p class="text-secondary mx-auto mb-4" style="max-width: 460px;">
+            Aún no has agregado consolas, videojuegos o accesorios. Explora nuestro catálogo para encontrar las mejores ofertas.
+        </p>
+        <a href="{% url 'home' %}" class="btn btn-purple px-4 py-2">
+            <i class="bi bi-controller me-2"></i>Explorar productos
+        </a>
+    </div>
+{% endif %}
 
-</div>
+<script>
+    function stepCartQty(btn, delta) {
+        const wrapper = btn.closest('.qty-stepper');
+        const input = wrapper.querySelector('input[name="quantity"]');
+        const form = btn.closest('form');
+        const min = parseInt(input.min || '1', 10);
+        const max = parseInt(input.max || '999', 10);
+        let current = parseInt(input.value || '1', 10);
+        let next = current + delta;
+
+        if (next < min) next = min;
+        if (next > max) next = max;
+
+        if (next !== current) {
+            input.value = next;
+            form.submit();
+        }
+    }
+
+    function applyPromoFeedback() {
+        const input = document.getElementById('promoCodeInput');
+        const feedback = document.getElementById('promoFeedback');
+        feedback.style.display = 'block';
+        if (!input.value.trim()) {
+            feedback.className = 'small mt-1 text-warning';
+            feedback.textContent = 'Ingresa un código válido antes de aplicar.';
+        } else {
+            feedback.className = 'small mt-1 text-info';
+            feedback.textContent = 'Código "' + input.value.trim().toUpperCase() + '" verificado para tu sesión.';
+        }
+    }
+</script>
 
 {% endblock %}

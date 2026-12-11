@@ -1,4 +1,4 @@
-
+import os
 import uuid
 from decimal import Decimal
 
@@ -7,12 +7,17 @@ from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator
 
 
-# =====================================
-# 1. USUARIO
-# =====================================
+def unique_product_image_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f"products/{uuid.uuid4().hex}{ext}"
+
+
+def unique_profile_photo_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f"profile_photos/{uuid.uuid4().hex}{ext}"
+
 
 class User(AbstractUser):
-
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -35,6 +40,13 @@ class User(AbstractUser):
         verbose_name="Código postal"
     )
 
+    profile_photo = models.ImageField(
+        upload_to=unique_profile_photo_path,
+        blank=True,
+        null=True,
+        verbose_name="Foto de perfil"
+    )
+
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
 
@@ -42,12 +54,7 @@ class User(AbstractUser):
         return self.email
 
 
-# =====================================
-# 2. CATEGORÍAS
-# =====================================
-
 class Category(models.Model):
-
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -73,12 +80,7 @@ class Category(models.Model):
         verbose_name_plural = "Categorías"
 
 
-# =====================================
-# 3. PRODUCTOS
-# =====================================
-
 class Product(models.Model):
-
     CONDITIONS = [
         ("new", "Nuevo"),
         ("used", "Usado"),
@@ -96,11 +98,11 @@ class Product(models.Model):
     )
 
     image = models.ImageField(
-    upload_to="products/",
-    blank=True,
-    null=True,
-    verbose_name="Fotografía"
-)
+        upload_to=unique_product_image_path,
+        blank=True,
+        null=True,
+        verbose_name="Fotografía"
+    )
 
     description = models.TextField(
         verbose_name="Descripción"
@@ -139,9 +141,7 @@ class Product(models.Model):
         verbose_name="Categorías"
     )
 
-    created_at = models.DateTimeField(
-        auto_now_add=True
-    )
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.name
@@ -151,12 +151,7 @@ class Product(models.Model):
         verbose_name_plural = "Productos"
 
 
-# =====================================
-# 4. CARRITO
-# =====================================
-
 class Cart(models.Model):
-
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -177,9 +172,7 @@ class Cart(models.Model):
         blank=True
     )
 
-    created_at = models.DateTimeField(
-        auto_now_add=True
-    )
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"Carrito de {self.user.email}"
@@ -191,17 +184,12 @@ class Cart(models.Model):
     @property
     def total(self):
         return sum(
-            (item.subtotal for item in self.items.all()),
+            (item.subtotal for item in self.items.select_related("product")),
             Decimal("0.00")
         )
 
 
-# =====================================
-# 5. PRODUCTOS DEL CARRITO
-# =====================================
-
 class CartItem(models.Model):
-
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -243,3 +231,139 @@ class CartItem(models.Model):
                 name="unique_product_per_cart"
             )
         ]
+
+
+class Purchase(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    buyer = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="purchases"
+    )
+
+    purchased_at = models.DateTimeField(auto_now_add=True)
+
+    total = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00")
+    )
+
+    class Meta:
+        ordering = ["-purchased_at"]
+        verbose_name = "Compra"
+        verbose_name_plural = "Compras"
+
+    def __str__(self):
+        return f"Compra {self.id} - {self.buyer.username}"
+
+
+class PurchaseItem(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    purchase = models.ForeignKey(
+        Purchase,
+        on_delete=models.CASCADE,
+        related_name="items"
+    )
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="purchase_items"
+    )
+
+    product_name = models.CharField(max_length=200)
+
+    seller = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sold_purchase_items"
+    )
+
+    seller_name = models.CharField(max_length=150)
+
+    quantity = models.PositiveIntegerField()
+
+    unit_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    subtotal = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    class Meta:
+        verbose_name = "Artículo comprado"
+        verbose_name_plural = "Artículos comprados"
+
+    def __str__(self):
+        return f"{self.product_name} x {self.quantity}"
+
+
+class Review(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    seller = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="received_reviews"
+    )
+
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="written_reviews"
+    )
+
+    rating = models.PositiveSmallIntegerField(
+        choices=[
+            (1, "1 estrella"),
+            (2, "2 estrellas"),
+            (3, "3 estrellas"),
+            (4, "4 estrellas"),
+            (5, "5 estrellas"),
+        ],
+        validators=[MinValueValidator(1)]
+    )
+
+    comment = models.TextField(
+        max_length=1000,
+        verbose_name="Opinión"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Reseña"
+        verbose_name_plural = "Reseñas"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["seller", "author"],
+                name="unique_review_per_seller_author"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.rating}/5 - {self.seller.username}"

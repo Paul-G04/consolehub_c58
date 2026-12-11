@@ -1,230 +1,239 @@
-
 {% extends "store/base.html" %}
 
 {% block title %}Panel Administrativo | GameMarket{% endblock %}
 
 {% block content %}
 
-<div class="container">
+<style>
+    .admin-kpi-card {
+        background:
+            radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.24), transparent 55%),
+            var(--gm-surface);
+        border: 1px solid var(--gm-border);
+        border-radius: 18px;
+        padding: 1.4rem;
+        height: 100%;
+        box-shadow: 0 12px 30px rgba(5, 3, 18, 0.4);
+    }
 
-    <div class="mb-4">
-        <h1 class="main-title">Panel Administrativo</h1>
-        <p class="text-secondary">
-            Bienvenido al centro de administración de GameMarket.
-            Consulta el estado general de la plataforma.
+    .admin-table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #F8FAFC;
+        --bs-table-border-color: var(--gm-border);
+        --bs-table-hover-bg: rgba(139, 92, 246, 0.1);
+        --bs-table-hover-color: #FFFFFF;
+        margin-bottom: 0;
+    }
+
+    .admin-table thead th {
+        background: #130F2B;
+        color: #C4B5FD;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 700;
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .admin-table tbody td {
+        padding: 0.85rem 1rem;
+        vertical-align: middle;
+    }
+
+    .admin-cat-tile {
+        background: #130F2B;
+        border: 1px solid var(--gm-border);
+        border-radius: 14px;
+        padding: 1.1rem;
+        height: 100%;
+        transition: border-color 0.2s ease;
+    }
+
+    .admin-cat-tile:hover {
+        border-color: var(--gm-primary);
+    }
+</style>
+
+<!-- HEADER -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="main-title h2 mb-1 d-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock-fill text-warning"></i> Panel Administrativo
+        </h1>
+        <p class="text-secondary mb-0">
+            Centro de control y métricas globales en tiempo real de GameMarket.
         </p>
     </div>
 
-    <!-- INDICADORES -->
+    <div class="d-flex gap-2">
+        <a href="/admin/" class="btn btn-purple px-3 py-2">
+            <i class="bi bi-gear-fill me-1"></i> Django Admin
+        </a>
+        <a href="{% url 'home' %}" class="btn btn-cyber-outline px-3 py-2">
+            <i class="bi bi-house-door me-1"></i> Ir al catálogo
+        </a>
+    </div>
+</div>
 
-    <div class="row g-4 mb-5">
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card text-white h-100 p-3"
-                 style="background:#202034; border:1px solid #40345f;">
-                <h6 class="text-secondary">Usuarios registrados</h6>
-                <h2 class="fw-bold text-warning">
-                    {{ total_users }}
-                </h2>
-                <p class="mb-0">Cuentas registradas en GameMarket</p>
+<!-- 4 KPI CARDS -->
+<div class="row g-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-uppercase fw-bold text-secondary">Usuarios</span>
+                <i class="bi bi-people-fill text-primary fs-4"></i>
             </div>
+            <h2 class="display-6 fw-bold text-warning mb-1" style="font-family: 'JetBrains Mono', monospace;">
+                {{ total_users }}
+            </h2>
+            <p class="small text-secondary mb-0">Cuentas registradas</p>
         </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card text-white h-100 p-3"
-                 style="background:#202034; border:1px solid #40345f;">
-                <h6 class="text-secondary">Productos</h6>
-                <h2 class="fw-bold text-warning">
-                    {{ total_products }}
-                </h2>
-                <p class="mb-0">Productos publicados</p>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card text-white h-100 p-3"
-                 style="background:#202034; border:1px solid #40345f;">
-                <h6 class="text-secondary">Categorías disponibles</h6>
-                <h2 class="fw-bold text-warning">
-                    {{ total_categories }}
-                </h2>
-                <p class="mb-0">Categorías registradas</p>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card text-white h-100 p-3"
-                 style="background:#202034; border:1px solid #40345f;">
-                <h6 class="text-secondary">Carritos</h6>
-                <h2 class="fw-bold text-warning">
-                    {{ total_carts }}
-                </h2>
-                <p class="mb-0">Carritos registrados</p>
-            </div>
-        </div>
-
     </div>
 
-    <!-- USUARIOS RECIENTES -->
-
-    <div class="card text-white mb-4"
-         style="background:#202034; border:1px solid #40345f;">
-
-        <div class="card-header"
-             style="background:#29293c;">
-            <h5 class="mb-0">Usuarios registrados recientemente</h5>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-uppercase fw-bold text-secondary">Productos</span>
+                <i class="bi bi-controller text-info fs-4"></i>
+            </div>
+            <h2 class="display-6 fw-bold text-warning mb-1" style="font-family: 'JetBrains Mono', monospace;">
+                {{ total_products }}
+            </h2>
+            <p class="small text-secondary mb-0">Publicaciones activas</p>
         </div>
+    </div>
 
-        <div class="card-body">
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-uppercase fw-bold text-secondary">Categorías</span>
+                <i class="bi bi-tags-fill text-success fs-4"></i>
+            </div>
+            <h2 class="display-6 fw-bold text-warning mb-1" style="font-family: 'JetBrains Mono', monospace;">
+                {{ total_categories }}
+            </h2>
+            <p class="small text-secondary mb-0">Categorías del catálogo</p>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-uppercase fw-bold text-secondary">Carritos</span>
+                <i class="bi bi-cart3 text-warning fs-4"></i>
+            </div>
+            <h2 class="display-6 fw-bold text-warning mb-1" style="font-family: 'JetBrains Mono', monospace;">
+                {{ total_carts }}
+            </h2>
+            <p class="small text-secondary mb-0">Carritos creados</p>
+        </div>
+    </div>
+</div>
+
+<!-- TWO-COLUMN RECENT TABLES -->
+<div class="row g-4 mb-4">
+    <!-- RECENT USERS -->
+    <div class="col-lg-6">
+        <div class="panel-dark p-4 h-100">
+            <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-person-plus-fill text-primary"></i> Usuarios recientes
+            </h5>
 
             {% if recent_users %}
-
-                <div class="table-responsive">
-                    <table class="table table-dark table-hover align-middle">
-
+                <div class="table-responsive rounded-3 border" style="border-color: var(--gm-border) !important;">
+                    <table class="table table-hover admin-table">
                         <thead>
                             <tr>
-                                <th>Nombre de usuario</th>
-                                <th>Correo electrónico</th>
-                                <th>Fecha de registro</th>
+                                <th>Usuario</th>
+                                <th>Correo</th>
+                                <th class="text-end">Registro</th>
                             </tr>
                         </thead>
-
                         <tbody>
                             {% for item in recent_users %}
                                 <tr>
-                                    <td>{{ item.username }}</td>
-                                    <td>{{ item.email }}</td>
-                                    <td>{{ item.date_joined|date:"d/m/Y" }}</td>
+                                    <td class="fw-bold text-white">{{ item.username }}</td>
+                                    <td class="text-secondary small">{{ item.email }}</td>
+                                    <td class="text-end small" style="font-family: 'JetBrains Mono', monospace;">
+                                        {{ item.date_joined|date:"d/m/Y" }}
+                                    </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
-
                     </table>
                 </div>
-
             {% else %}
-
-                <p class="text-secondary mb-0">
-                    Todavía no hay usuarios registrados.
-                </p>
-
+                <p class="text-secondary mb-0">Todavía no hay usuarios registrados.</p>
             {% endif %}
-
         </div>
     </div>
 
-    <!-- PRODUCTOS RECIENTES -->
-
-    <div class="card text-white mb-4"
-         style="background:#202034; border:1px solid #40345f;">
-
-        <div class="card-header"
-             style="background:#29293c;">
-            <h5 class="mb-0">Productos publicados recientemente</h5>
-        </div>
-
-        <div class="card-body">
+    <!-- RECENT PRODUCTS -->
+    <div class="col-lg-6">
+        <div class="panel-dark p-4 h-100">
+            <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-bag-plus-fill text-info"></i> Productos recientes
+            </h5>
 
             {% if recent_products %}
-
-                <div class="table-responsive">
-                    <table class="table table-dark table-hover align-middle">
-
+                <div class="table-responsive rounded-3 border" style="border-color: var(--gm-border) !important;">
+                    <table class="table table-hover admin-table">
                         <thead>
                             <tr>
                                 <th>Producto</th>
                                 <th>Vendedor</th>
-                                <th>Precio</th>
-                                <th>Existencias</th>
+                                <th class="text-end">Precio</th>
+                                <th class="text-center">Stock</th>
                             </tr>
                         </thead>
-
                         <tbody>
                             {% for product in recent_products %}
                                 <tr>
-                                    <td>{{ product.name }}</td>
-                                    <td>{{ product.owner.username }}</td>
-                                    <td>${{ product.price }}</td>
-                                    <td>{{ product.stock }}</td>
+                                    <td class="fw-bold text-white">{{ product.name }}</td>
+                                    <td class="text-secondary small">{{ product.owner.username }}</td>
+                                    <td class="text-end fw-bold text-warning" style="font-family: 'JetBrains Mono', monospace;">
+                                        ${{ product.price }}
+                                    </td>
+                                    <td class="text-center fw-bold">{{ product.stock }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
-
                     </table>
                 </div>
-
             {% else %}
-
-                <p class="text-secondary mb-0">
-                    Todavía no hay productos publicados.
-                </p>
-
+                <p class="text-secondary mb-0">Todavía no hay productos publicados.</p>
             {% endif %}
-
         </div>
     </div>
+</div>
 
-    <!-- CATEGORÍAS -->
+<!-- CATEGORIES GRID -->
+<div class="panel-dark p-4">
+    <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
+        <i class="bi bi-grid-3x3-gap-fill text-warning"></i> Categorías disponibles
+    </h5>
 
-    <div class="card text-white mb-4"
-         style="background:#202034; border:1px solid #40345f;">
-
-        <div class="card-header"
-             style="background:#29293c;">
-            <h5 class="mb-0">Categorías disponibles</h5>
-        </div>
-
-        <div class="card-body">
-
-            {% if categories %}
-
-                <div class="row g-3">
-
-                    {% for category in categories %}
-                        <div class="col-md-4 col-lg-3">
-
-                            <div class="p-3 rounded h-100"
-                                 style="background:#29293c;">
-
-                                <h6 class="text-warning">
-                                    {{ category.name }}
-                                </h6>
-
-                                {% if category.description %}
-                                    <p class="text-secondary small mb-0">
-                                        {{ category.description }}
-                                    </p>
-                                {% else %}
-                                    <p class="text-secondary small mb-0">
-                                        Sin descripción.
-                                    </p>
-                                {% endif %}
-
-                            </div>
-
-                        </div>
-                    {% endfor %}
-
+    {% if categories %}
+        <div class="row g-3">
+            {% for category in categories %}
+                <div class="col-sm-6 col-md-4 col-lg-3">
+                    <div class="admin-cat-tile">
+                        <h6 class="fw-bold text-warning mb-1">
+                            {{ category.name }}
+                        </h6>
+                        {% if category.description %}
+                            <p class="text-secondary small mb-0">{{ category.description }}</p>
+                        {% else %}
+                            <p class="text-secondary small mb-0">Sin descripción.</p>
+                        {% endif %}
+                    </div>
                 </div>
-
-            {% else %}
-
-                <p class="text-secondary mb-0">
-                    Todavía no hay categorías registradas.
-                </p>
-
-            {% endif %}
-
+            {% endfor %}
         </div>
-    </div>
-
-    <div class="text-center mt-4">
-        <a href="{% url 'home' %}" class="btn btn-outline-light">
-            Volver al inicio
-        </a>
-    </div>
-
+    {% else %}
+        <p class="text-secondary mb-0">Todavía no hay categorías registradas.</p>
+    {% endif %}
 </div>
 
 {% endblock %}

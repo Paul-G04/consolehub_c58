@@ -1,0 +1,226 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Mi perfil | GameMarket{% endblock %}
+
+{% block content %}
+
+<style>
+    .profile-hero-card {
+        background:
+            radial-gradient(circle at 88% 20%, rgba(139, 92, 246, 0.28), transparent 50%),
+            linear-gradient(135deg, #21184B 0%, #171236 60%, #110D26 100%);
+        border: 1px solid rgba(139, 92, 246, 0.45);
+        border-radius: 20px;
+        padding: clamp(1.5rem, 3vw, 2.25rem);
+        box-shadow: 0 18px 42px rgba(5, 3, 18, 0.5);
+    }
+
+    .profile-grid-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.35rem;
+    }
+
+    .purchase-history-card {
+        background: #221B47;
+        border: 1px solid var(--gm-border);
+        border-radius: 16px;
+        padding: 1.25rem;
+        transition: border-color 0.2s ease;
+    }
+
+    .purchase-history-card:hover {
+        border-color: var(--gm-primary);
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="main-title h2 mb-1 d-flex align-items-center gap-2">
+            <i class="bi bi-person-badge-fill text-primary"></i> Mi perfil
+        </h1>
+        <p class="text-secondary mb-0">Gestiona tu identidad gamer, publicaciones e historial de actividad.</p>
+    </div>
+</div>
+
+<!-- TOP PROFILE CARD -->
+<div class="profile-hero-card mb-4">
+    <div class="row align-items-center g-4">
+
+        <div class="col-md-auto text-center">
+            {% if user.profile_photo %}
+                <img src="{{ user.profile_photo.url }}"
+                     class="profile-photo"
+                     alt="Foto de perfil">
+            {% else %}
+                <div class="profile-photo d-flex align-items-center justify-content-center mx-auto"
+                     style="background:#130F2B;font-size:48px;">
+                    👤
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h2 class="fw-bold text-white mb-0">{{ user.username }}</h2>
+                {% if user.is_seller %}
+                    <span class="badge rounded-pill px-3 py-2"
+                          style="background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.45); color: #34D399;">
+                        <i class="bi bi-patch-check-fill me-1"></i>Vendedor GameMarket
+                    </span>
+                {% else %}
+                    <span class="badge rounded-pill px-3 py-2"
+                          style="background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(34, 211, 238, 0.4); color: #22D3EE;">
+                        <i class="bi bi-controller me-1"></i>Comprador
+                    </span>
+                {% endif %}
+            </div>
+            <p class="text-secondary mb-0">{{ user.email }}</p>
+        </div>
+
+        <div class="col-md-5 col-lg-4">
+            <div class="p-3 rounded-4" style="background: rgba(17, 13, 38, 0.65); border: 1px solid var(--gm-border);">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <label class="form-label small fw-bold text-light">
+                        {{ form.profile_photo.label }}
+                    </label>
+                    {{ form.profile_photo }}
+                    <button type="submit" class="btn btn-purple w-100 mt-2 btn-sm py-2">
+                        <i class="bi bi-camera-fill me-1"></i> Actualizar foto
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% if user.is_seller %}
+
+    <!-- SELLER PRODUCTS -->
+    <div class="panel-dark p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom"
+             style="border-color: var(--gm-border) !important;">
+            <h3 class="h4 fw-bold text-white mb-0">
+                <i class="bi bi-box-seam text-primary me-2"></i>Mis productos publicados
+            </h3>
+
+            <a class="btn btn-purple btn-sm px-3 py-2" href="{% url 'dashboard' %}">
+                <i class="bi bi-shop me-1"></i> Administrar mi tienda
+            </a>
+        </div>
+
+        {% if products %}
+            <div class="profile-grid-cards">
+                {% for product in products %}
+                    <div class="product-card">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center"
+                                 style="aspect-ratio: 16/10; background: #130F2B; font-size: 3rem;">
+                                🎮
+                            </div>
+                        {% endif %}
+
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <h5 class="fw-bold text-white mb-1">{{ product.name }}</h5>
+                            <div class="fs-4 fw-bold text-warning mb-1" style="font-family: 'JetBrains Mono', monospace;">
+                                ${{ product.price }}
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Existencias: <strong class="text-white">{{ product.stock }}</strong>
+                            </p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-secondary mb-0">Aún no has publicado productos.</p>
+        {% endif %}
+    </div>
+
+    <!-- SELLER RECEIVED REVIEWS -->
+    <div class="panel-dark p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h3 class="h4 fw-bold text-white mb-0">
+                <i class="bi bi-star-fill text-warning me-2"></i>Reseñas y opiniones sobre mí
+            </h3>
+
+            {% if rating.total %}
+                <span class="px-3 py-1 rounded-pill fw-bold text-warning"
+                      style="background: #130F2B; border: 1px solid var(--gm-border);">
+                    ★ {{ rating.average|floatformat:1 }}/5 ({{ rating.total }} reseñas)
+                </span>
+            {% endif %}
+        </div>
+
+        {% if reviews %}
+            <div class="d-flex flex-column gap-3 mt-3">
+                {% for review in reviews %}
+                    <div class="purchase-history-card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-white">{{ review.author.username }}</strong>
+                            <span class="star">
+                                {% for n in "12345" %}
+                                    {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                        <p class="text-light opacity-90 mb-1">{{ review.comment }}</p>
+                        <small class="text-secondary">{{ review.created_at|date:"d/m/Y H:i" }}</small>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-secondary mb-0">Aún no tienes reseñas.</p>
+        {% endif %}
+    </div>
+
+{% else %}
+
+    <!-- BUYER PURCHASE HISTORY -->
+    <div class="panel-dark p-4">
+        <h3 class="h4 fw-bold text-white mb-4 pb-3 border-bottom"
+            style="border-color: var(--gm-border) !important;">
+            <i class="bi bi-receipt-cutoff text-primary me-2"></i>Mis compras anteriores
+        </h3>
+
+        {% if purchases %}
+            <div class="d-flex flex-column gap-3">
+                {% for purchase in purchases %}
+                    <div class="purchase-history-card">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <div class="fw-bold text-white" style="font-family: 'JetBrains Mono', monospace;">
+                                    Orden #GM-{{ purchase.id|stringformat:"06d" }}
+                                </div>
+                                <div class="small text-secondary">
+                                    {{ purchase.purchased_at|date:"d/m/Y H:i" }} • {{ purchase.items.count }} artículo{{ purchase.items.count|pluralize }}
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="fs-4 fw-bold text-warning" style="font-family: 'JetBrains Mono', monospace;">
+                                    ${{ purchase.total|floatformat:2 }}
+                                </div>
+                                <a href="{% url 'purchase_receipt' purchase.id %}" class="btn btn-purple btn-sm px-3 py-2">
+                                    <i class="bi bi-file-earmark-text me-1"></i> Ver recibo
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <p class="text-secondary mb-3">Aún no has realizado compras en GameMarket.</p>
+                <a href="{% url 'home' %}" class="btn btn-purple px-4">Explorar catálogo</a>
+            </div>
+        {% endif %}
+    </div>
+
+{% endif %}
+
+{% endblock %}

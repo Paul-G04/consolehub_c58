@@ -1,166 +1,219 @@
-
 {% extends 'store/base.html' %}
 
 {% block title %}Mi tienda | GameMarket{% endblock %}
 
 {% block content %}
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<style>
+    .dash-stat-card {
+        background:
+            radial-gradient(circle at 90% 15%, rgba(139, 92, 246, 0.24), transparent 55%),
+            var(--gm-surface);
+        border: 1px solid var(--gm-border);
+        border-radius: 18px;
+        padding: 1.5rem;
+        height: 100%;
+        box-shadow: 0 12px 30px rgba(5, 3, 18, 0.4);
+    }
 
+    .dash-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+    }
+
+    .dash-table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #F8FAFC;
+        --bs-table-border-color: var(--gm-border);
+        --bs-table-hover-bg: rgba(139, 92, 246, 0.1);
+        --bs-table-hover-color: #FFFFFF;
+        margin-bottom: 0;
+    }
+
+    .dash-table thead th {
+        background: #130F2B;
+        color: #C4B5FD;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 700;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .dash-table tbody td {
+        padding: 0.95rem 1rem;
+        vertical-align: middle;
+    }
+
+    .dash-prod-thumb {
+        width: 72px;
+        height: 56px;
+        min-width: 72px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid var(--gm-border);
+        background: #130F2B;
+    }
+</style>
+
+<!-- HEADER -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h1 class="main-title mb-1">Mi tienda</h1>
-        <p class="text-light mb-0">
-            Bienvenido, {{ user.username }}. Administra tus productos publicados.
+        <h1 class="main-title h2 mb-1 d-flex align-items-center gap-2">
+            <i class="bi bi-shop text-primary"></i> Mi tienda
+        </h1>
+        <p class="text-secondary mb-0">
+            Bienvenido, <strong class="text-white">{{ user.username }}</strong>. Administra tu inventario, precios y existencias.
         </p>
     </div>
 
-    <a href="{% url 'product_create' %}" class="btn btn-purple">
-        + Agregar producto
-    </a>
-
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'seller_profile' user.id %}" class="btn btn-cyber-outline px-3 py-2">
+            <i class="bi bi-eye me-1"></i> Ver perfil público
+        </a>
+        <a href="{% url 'product_create' %}" class="btn btn-purple px-4 py-2">
+            <i class="bi bi-plus-lg me-1"></i> Agregar producto
+        </a>
+    </div>
 </div>
 
-<!-- RESUMEN -->
-
-<div class="row g-3 mb-4">
-
+<!-- KPI SUMMARY -->
+<div class="row g-4 mb-4">
     <div class="col-md-6">
-        <div class="card p-4 h-100"
-             style="background:#202034; color:white; border:1px solid #40345f;">
-
-            <p class="text-secondary mb-1">Mis productos publicados</p>
-            <h2 class="text-warning mb-0">{{ total_products }}</h2>
-
-        </div>
-    </div>
-
-    <div class="col-md-6">
-        <div class="card p-4 h-100"
-             style="background:#202034; color:white; border:1px solid #40345f;">
-
-            <p class="text-secondary mb-1">Existencias totales</p>
-            <h2 class="text-warning mb-0">{{ total_stock }}</h2>
-
-        </div>
-    </div>
-
-</div>
-
-<!-- LISTA DE PRODUCTOS -->
-
-<div class="card shadow-sm"
-     style="background:#202034; color:white; border:1px solid #40345f;">
-
-    <div class="card-body">
-
-        <h4 class="mb-3">Mis productos</h4>
-
-        {% if products %}
-
-            <div class="table-responsive">
-
-                <table class="table table-dark table-hover align-middle">
-
-                    <thead>
-                        <tr>
-                            <th>Producto</th>
-                            <th>Precio</th>
-                            <th>Estado</th>
-                            <th>Stock</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for product in products %}
-
-                            <tr>
-
-                                <td>
-                                    <div class="d-flex align-items-center gap-3">
-
-                                        {% if product.image %}
-
-                                            <img src="{{ product.image.url }}"
-                                                 alt="{{ product.name }}"
-                                                 width="65"
-                                                 height="55"
-                                                 style="object-fit:cover; border-radius:8px;">
-
-                                        {% else %}
-
-                                            <div class="d-flex align-items-center justify-content-center"
-                                                 style="width:65px; height:55px; background:#29293c; border-radius:8px;">
-                                                🎮
-                                            </div>
-
-                                        {% endif %}
-
-                                        <strong>{{ product.name }}</strong>
-
-                                    </div>
-                                </td>
-
-                                <td>${{ product.price }}</td>
-
-                                <td>
-                                    {% if product.condition == "new" %}
-                                        <span class="badge bg-success">Nuevo</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">Usado</span>
-                                    {% endif %}
-                                </td>
-
-                                <td>{{ product.stock }}</td>
-
-                                <td>
-                                    <div class="d-flex flex-wrap gap-2">
-
-                                        <a href="{% url 'product_update' product.id %}"
-                                           class="btn btn-warning btn-sm">
-                                            Editar
-                                        </a>
-
-                                        <a href="{% url 'product_delete' product.id %}"
-                                           class="btn btn-danger btn-sm">
-                                            Eliminar
-                                        </a>
-
-                                    </div>
-                                </td>
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        {% else %}
-
-            <div class="text-center py-5">
-
-                <h5>No tienes productos registrados</h5>
-
-                <p class="text-secondary">
-                    Publica tu primer producto para comenzar a vender.
+        <div class="dash-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <p class="text-secondary small text-uppercase fw-bold mb-1" style="letter-spacing: 0.05em;">
+                    Mis productos publicados
                 </p>
-
-                <a href="{% url 'product_create' %}"
-                   class="btn btn-purple">
-                    Agregar mi primer producto
-                </a>
-
+                <h2 class="display-6 fw-bold text-warning mb-0" style="font-family: 'JetBrains Mono', monospace;">
+                    {{ total_products }}
+                </h2>
             </div>
-
-        {% endif %}
-
+            <div class="dash-stat-icon" style="background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(139, 92, 246, 0.45); color: #C4B5FD;">
+                <i class="bi bi-controller"></i>
+            </div>
+        </div>
     </div>
 
+    <div class="col-md-6">
+        <div class="dash-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <p class="text-secondary small text-uppercase fw-bold mb-1" style="letter-spacing: 0.05em;">
+                    Existencias totales
+                </p>
+                <h2 class="display-6 fw-bold text-info mb-0" style="font-family: 'JetBrains Mono', monospace;">
+                    {{ total_stock }}
+                </h2>
+            </div>
+            <div class="dash-stat-icon" style="background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(34, 211, 238, 0.4); color: #22D3EE;">
+                <i class="bi bi-boxes"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PRODUCTS TABLE -->
+<div class="panel-dark p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="fw-bold text-white mb-0">Inventario publicado</h4>
+        <span class="badge rounded-pill px-3 py-2" style="background: #130F2B; border: 1px solid var(--gm-border); color: #CBD5E1;">
+            {{ products|length }} registro{{ products|length|pluralize }}
+        </span>
+    </div>
+
+    {% if products %}
+        <div class="table-responsive rounded-3 border" style="border-color: var(--gm-border) !important;">
+            <table class="table table-hover dash-table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Precio</th>
+                        <th>Estado</th>
+                        <th>Stock</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for product in products %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}"
+                                             alt="{{ product.name }}"
+                                             class="dash-prod-thumb">
+                                    {% else %}
+                                        <div class="dash-prod-thumb d-flex align-items-center justify-content-center fs-4">
+                                            🎮
+                                        </div>
+                                    {% endif %}
+
+                                    <div>
+                                        <strong class="text-white d-block">{{ product.name }}</strong>
+                                        <small class="text-secondary">{{ product.description|truncatewords:8 }}</small>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="fw-bold text-warning" style="font-family: 'JetBrains Mono', monospace;">
+                                ${{ product.price }}
+                            </td>
+
+                            <td>
+                                {% if product.condition == "new" %}
+                                    <span class="badge bg-success">Nuevo</span>
+                                {% else %}
+                                    <span class="badge" style="background: rgba(139, 92, 246, 0.25); color: #DDD6FE; border: 1px solid rgba(139, 92, 246, 0.4);">
+                                        Usado
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if product.stock > 0 %}
+                                    <span class="fw-bold text-white">{{ product.stock }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Agotado</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                                    <a href="{% url 'product_update' product.id %}"
+                                       class="btn btn-cyber-outline btn-sm px-3">
+                                        <i class="bi bi-pencil-square me-1 text-warning"></i>Editar
+                                    </a>
+
+                                    <a href="{% url 'product_delete' product.id %}"
+                                       class="btn btn-outline-danger btn-sm px-3">
+                                        <i class="bi bi-trash3-fill me-1"></i>Eliminar
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-controller text-primary fs-1 d-block mb-2"></i>
+            <h5 class="text-white fw-bold">No tienes productos registrados</h5>
+            <p class="text-secondary mb-3">
+                Publica tu primer artículo para comenzar a vender en GameMarket.
+            </p>
+            <a href="{% url 'product_create' %}" class="btn btn-purple px-4 py-2">
+                <i class="bi bi-plus-circle me-1"></i> Agregar mi primer producto
+            </a>
+        </div>
+    {% endif %}
 </div>
 
 {% endblock %}

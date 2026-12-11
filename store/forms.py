@@ -2,11 +2,10 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 
-from .models import User, Product
+from .models import User, Product, Review
 
 
 class RegisterForm(UserCreationForm):
-
     email = forms.EmailField(
         label="Correo electrónico",
         widget=forms.EmailInput(attrs={
@@ -42,7 +41,6 @@ class RegisterForm(UserCreationForm):
 
 
 class LoginForm(AuthenticationForm):
-
     username = forms.EmailField(
         label="Correo electrónico",
         widget=forms.EmailInput(attrs={
@@ -61,7 +59,6 @@ class LoginForm(AuthenticationForm):
 
 
 class ProductForm(forms.ModelForm):
-
     class Meta:
         model = Product
 
@@ -108,4 +105,42 @@ class ProductForm(forms.ModelForm):
                 "min": "0"
             }),
             "categories": forms.CheckboxSelectMultiple()
+        }
+
+
+class ProfilePhotoForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["profile_photo"]
+
+        labels = {
+            "profile_photo": "Cambiar foto de perfil"
+        }
+
+        widgets = {
+            "profile_photo": forms.ClearableFileInput(attrs={
+                "class": "form-control"
+            })
+        }
+
+
+class ReviewForm(forms.ModelForm):
+    class Meta:
+        model = Review
+        fields = ["rating", "comment"]
+
+        labels = {
+            "rating": "Calificación",
+            "comment": "Escribe tu reseña"
+        }
+
+        widgets = {
+            "rating": forms.Select(attrs={
+                "class": "form-select"
+            }),
+            "comment": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+                "placeholder": "Comparte tu experiencia con este vendedor..."
+            })
         }
