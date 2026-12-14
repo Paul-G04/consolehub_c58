@@ -25,7 +25,8 @@ SECRET_KEY = 'django-insecure-1k5r6)35r(s4@i+wvxy^)@9+g03)-%6a$e&p8fw1v9@(s#_8v1
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['.up.railway.app', '.railway.app', 'localhost', '127.0.0.1']
+CSRF_TRUSTED_ORIGINS = ['https://*.up.railway.app']
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
